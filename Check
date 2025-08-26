@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Afsluit-Checklist Restaurant</title>
+  <meta name="description" content="Eenvoudige afsluit-checklist voor personeel met daglogs en export. Single-file website." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>✅</text></svg>">
+  <style>
+    :root{
+      --bg:#0b0f14;             /* dark base */
+      --panel:#121821;           /* card */
+      --muted:#8aa3b3;           /* secondary text */
+      --text:#e9f0f7;            /* primary text */
+      --brand:#5ad07d;           /* green */
+      --brand-weak:#2e5b3c;      /* green dark */
+      --accent:#3aa0ff;          /* blue */
+      --danger:#ff6b6b;
+      --warn:#f6c453;
+      --ok:#5ad07d;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;
+      color:var(--text); background:linear-gradient(180deg,#0b0f14,#0a1119 40%, #0b121b);
+    }
+    header{
+      position:sticky; top:0; z-index:50; backdrop-filter: blur(10px);
+      background:rgba(10,17,25,.8); border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:980px; margin:0 auto; padding:18px 18px;}
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{width:34px; height:34px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(135deg,var(--brand),#7be3ae)}
+    .logo span{filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));}
+    h1{font-size:1.25rem; margin:0}
+    .muted{color:var(--muted)}
+
+    .grid{display:grid; gap:18px; grid-template-columns: 1fr;}
+    @media(min-width:980px){.grid{grid-template-columns: 2fr 1fr}}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card .head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 16px 0 16px}
+    .card .body{padding:16px}
+
+    .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    .toolbar > *{flex:0 0 auto}
+    .toolbar .spacer{flex:1 1 auto}
+
+    label.input{display:flex; flex-direction:column; gap:6px; font-size:.9rem}
+    label.input input, label.input textarea, label.input select{
+      width:100%; padding:12px 13px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+      background:#0f151e; color:var(--text); outline:none; box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    label.input input:focus, label.input textarea:focus, label.input select:focus{border-color: var(--accent); box-shadow: 0 0 0 3px rgba(58,160,255,.15)}
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; font-weight:600;
+      border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03)
+    }
+    .pill small{opacity:.8}
+
+    .progress{height:10px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden}
+    .progress > i{display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--brand), #7be3ae)}
+
+    .checklist{display:flex; flex-direction:column; gap:10px}
+    .group{border:1px solid rgba(255,255,255,.08); border-radius:14px; overflow:hidden}
+    .group .ghead{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; background:rgba(255,255,255,.04)}
+    .group .ghead h3{margin:0; font-size:1rem}
+    .group .ghead .count{font-size:.9rem; color:var(--muted)}
+
+    .items{display:flex; flex-direction:column}
+    .item{display:flex; align-items:stretch; gap:10px; padding:10px 12px; border-top:1px dashed rgba(255,255,255,.08); cursor:pointer; user-select:none}
+    .item:first-child{border-top:none}
+    .item input{display:none}
+    .box{width:24px; height:24px; display:grid; place-items:center; border-radius:8px; border:1px solid rgba(255,255,255,.15); background:#0e141c; flex:0 0 auto}
+    .label{flex:1 1 auto; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    .label span{font-size:1rem}
+    .badge{font-size:.8rem; color:var(--muted)}
+    .item.done{background:linear-gradient(180deg, rgba(90,208,125,.08), rgba(90,208,125,.06))}
+    .item.done .box{background:var(--brand-weak); border-color: transparent}
+    .item.done .label span{text-decoration:line-through; opacity:.85}
+
+    .actions{display:flex; flex-wrap:wrap; gap:10px}
+
+    button{
+      appearance:none; border:none; cursor:pointer; border-radius:12px; padding:12px 14px; font-weight:700;
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03)); color:var(--text);
+      border:1px solid rgba(255,255,255,.12); transition: transform .05s ease, filter .2s ease; box-shadow: var(--shadow);
+    }
+    button:hover{filter:brightness(1.05)}
+    button:active{transform:scale(.99)}
+    button.primary{background:linear-gradient(180deg, var(--accent), #2e79cc); border-color: rgba(255,255,255,.18)}
+    button.success{background:linear-gradient(180deg, var(--brand), #3aa863); color:#05361d}
+    button.danger{background:linear-gradient(180deg, #ff8a8a, #ff6b6b)}
+    button.ghost{background:transparent; border-color:rgba(255,255,255,.14)}
+
+    .footnote{font-size:.85rem; color:var(--muted)}
+    .hr{height:1px; background:rgba(255,255,255,.08); margin:8px 0}
+
+    details{border:1px solid rgba(255,255,255,.08); border-radius:14px}
+    details summary{cursor:pointer; list-style:none; padding:12px 14px; font-weight:700; background:rgba(255,255,255,.04); border-radius:14px}
+    details[open] summary{border-bottom:1px dashed rgba(255,255,255,.1); border-radius:14px 14px 0 0}
+    details .content{padding:12px 14px}
+
+    table{width:100%; border-collapse: collapse}
+    th,td{border-bottom:1px solid rgba(255,255,255,.1); padding:10px 8px; text-align:left}
+    th{color:var(--muted); font-weight:600}
+
+    .toast{position:fixed; right:18px; bottom:18px; background:rgba(20,28,38,.95); border:1px solid rgba(255,255,255,.12); padding:12px 14px; border-radius:12px; display:none; z-index:100}
+    .toast.ok{border-color:rgba(90,208,125,.5)}
+    .toast.show{display:block}
+
+    .locked{opacity:.7; pointer-events:none}
+
+    .center{display:grid; place-items:center}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo"><span>✅</span></div>
+        <div>
+          <h1>Afsluit‑Checklist <span id="siteName"></span></h1>
+          <div class="muted" style="font-size:.9rem">Eenvoudig afvinken, automatisch per dag opgeslagen</div>
+        </div>
+        <div class="spacer" style="flex:1"></div>
+        <button id="btnManager" class="ghost" title="Beheer">Beheer</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- Checklist pane -->
+      <section class="card" id="paneChecklist">
+        <div class="head">
+          <div class="toolbar">
+            <label class="input">
+              <span>Datum</span>
+              <input type="date" id="dateInput" />
+            </label>
+            <label class="input">
+              <span>Naam (verplicht)</span>
+              <input type="text" id="nameInput" placeholder="Jouw naam" />
+            </label>
+            <span class="pill" title="Vooruitgang">
+              <span id="progressPct">0%</span>
+              <small>gereed</small>
+            </span>
+          </div>
+        </div>
+        <div class="body">
+          <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+          <p class="footnote">Tip: tik op een rij om te markeren als <strong>gedaan</strong>. Gedaan = groen. ✨</p>
+          <div id="checklist" class="checklist" aria-live="polite"></div>
+          <div class="hr"></div>
+          <label class="input">
+            <span>Notities</span>
+            <textarea id="notesInput" rows="3" placeholder="Bijzonderheden, defecten, voorraden…"></textarea>
+          </label>
+          <div class="actions">
+            <button id="btnMarkAll" class="ghost">Alles markeren</button>
+            <button id="btnUnmarkAll" class="ghost">Alles demarkeren</button>
+            <div class="spacer"></div>
+            <button id="btnLock" class="ghost" title="Vergrendel zodat niet per ongeluk gewijzigd wordt">Vergrendel</button>
+            <button id="btnSave" class="primary">Opslaan voor vandaag</button>
+          </div>
+          <p id="lastSaved" class="footnote"></p>
+        </div>
+      </section>
+
+      <!-- Manager / Historie pane -->
+      <aside class="card" id="paneHistory">
+        <div class="head">
+          <div class="toolbar">
+            <div class="pill">Historie &amp; export</div>
+            <div class="spacer"></div>
+            <button id="btnRefreshHistory" class="ghost" title="Vernieuwen">Vernieuw</button>
+          </div>
+        </div>
+        <div class="body">
+          <div id="history"></div>
+          <details>
+            <summary>Instellingen &amp; Beheer</summary>
+            <div class="content">
+              <label class="input">
+                <span>Checklist (JSON). Eén regel per item, gegroepeerd in categorieën.</span>
+                <textarea id="configTextarea" rows="10" class="mono"></textarea>
+              </label>
+              <div class="actions">
+                <button id="btnSaveConfig" class="success">Checklist opslaan</button>
+                <button id="btnResetConfig" class="ghost">Standaardlijst herstellen</button>
+              </div>
+              <div class="hr"></div>
+              <label class="input">
+                <span>Beheerpincode (4–8 cijfers)</span>
+                <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Nieuwe pincode" />
+              </label>
+              <div class="actions">
+                <button id="btnSavePin" class="ghost">Pincode opslaan</button>
+                <button id="btnLogout" class="ghost">Beheer afsluiten</button>
+              </div>
+              <div class="hr"></div>
+              <div class="actions">
+                <button id="btnExportCSV" class="ghost">Export CSV</button>
+                <button id="btnClearAll" class="danger">Alle data wissen (lokaal)</button>
+              </div>
+              <p class="footnote">Data wordt lokaal in de browser opgeslagen. Wil je centrale opslag (bijv. Google Sheets of Firebase), laat het weten – dit bestand is voorbereid voor een simpele koppeling.</p>
+              <div class="hr"></div>
+              <label class="input">
+                <span>Eigen naam in de titel/URL (optioneel)</span>
+                <input id="siteNameInput" type="text" placeholder="Bijv. Bistro de Hoek"/>
+              </label>
+              <div class="actions">
+                <button id="btnApplySiteName" class="ghost">Toepassen</button>
+                <button id="btnCopyUrl" class="ghost">Kopieer link</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  ;(() => {
+    // --- Utilities ---------------------------------------------------------
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const todayStr = () => new Date().toISOString().slice(0,10);
+    const fmtDateTime = iso => new Date(iso).toLocaleString('nl-NL',{ dateStyle:'long', timeStyle:'short' });
+    const fmtDate = isoDate => new Date(isoDate+'T12:00:00').toLocaleDateString('nl-NL', { dateStyle:'full' });
+    const toast = (msg, ok=false) => { const t=$('#toast'); t.textContent=msg; t.className = 'toast show' + (ok?' ok':''); setTimeout(()=>t.classList.remove('show'), 2200); };
+
+    const storage = {
+      get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def } catch{ return def } },
+      set(k, v){ localStorage.setItem(k, JSON.stringify(v)) },
+      del(k){ localStorage.removeItem(k) }
+    }
+
+    // --- Default checklist -------------------------------------------------
+    const DEFAULT_CHECKLIST = [
+      { groep: 'Keuken', items: [
+        'Vuren/ovens uit en gas dicht',
+        'Koelingen en vriezers dicht (temp. ok)',
+        'Warmhoudplaten/AFHALEN uit',
+        'Werkbanken schoongemaakt en gedesinfecteerd',
+        'Afwas leeg en filters schoon',
+        'Vloer geveegd en gedweild',
+        'Voorraad/AFHAAL afgesloten',
+        'Vuilnis/organisch afval buiten',
+      ]},
+      { groep: 'Bar', items: [
+        'Espressomachine backflush/uit',
+        'Taps gespoeld en doppen erop',
+        'Koelingen dicht (bier/wijn/fris)',
+        'Glaswerk opgeruimd; lekbak leeg',
+        'Barblad/put schoongemaakt',
+      ]},
+      { groep: 'Zaal & Terras', items: [
+        'Tafels/stoelen schoon; stoelen omhoog',
+        'Kandelaars/kaarsen uit',
+        'Terras binnen; parasols dicht',
+        'Verlichting en muziek uit',
+        'Ramen/deuren dicht',
+      ]},
+      { groep: 'Sanitair', items: [
+        'Toiletten schoon',
+        'Zeep/papier aangevuld',
+        'Vloer droog en fris',
+      ]},
+      { groep: 'Kantoor/Kassa', items: [
+        'Z‑rapport gedraaid (indien van toepassing)',
+        'Kassa afgesloten en afgeroomd',
+        'Kluis/kantoor afgesloten',
+        'Alarm ingeschakeld (laatste stap)',
+      ]},
+    ];
+
+    // Keys
+    const K_ITEMS = 'checklist.items.v1';
+    const K_LOGS = 'checklist.logs.v1';
+    const K_PIN = 'checklist.pin.v1';
+    const K_SITE = 'checklist.sitename.v1';
+    const K_LOCK = 'checklist.lock.v1';
+
+    // State
+    let MANAGER = false;         // manager mode toggle
+    let state = { date: todayStr(), items: [], notes: '', name: '' };
+
+    // Init
+    function init(){
+      // Site name via query or storage
+      const params = new URLSearchParams(location.search);
+      const siteName = params.get('naam') || storage.get(K_SITE, '');
+      if(siteName){ $('#siteName').textContent = '· ' + siteName; $('#siteNameInput').value = siteName; document.title = `Afsluit-Checklist · ${siteName}` }
+
+      // Date & name
+      $('#dateInput').value = todayStr();
+      $('#nameInput').value = storage.get('checklist.lastName','');
+
+      // Load checklist items (config or default)
+      const cfg = storage.get(K_ITEMS, DEFAULT_CHECKLIST);
+      $('#configTextarea').value = JSON.stringify(cfg, null, 2);
+
+      // Render UI
+      renderChecklist(cfg);
+      loadForDate(todayStr());
+
+      // History panel
+      renderHistory();
+
+      // Lock state
+      const lockedDates = storage.get(K_LOCK, {});
+      if(lockedDates[todayStr()]) lockUI(true);
+
+      attachEvents();
+    }
+
+    function attachEvents(){
+      $('#btnMarkAll').addEventListener('click', () => { setAll(true) });
+      $('#btnUnmarkAll').addEventListener('click', () => { setAll(false) });
+      $('#btnSave').addEventListener('click', onSave);
+      $('#btnLock').addEventListener('click', () => toggleLock(true));
+      $('#btnRefreshHistory').addEventListener('click', renderHistory);
+
+      $('#dateInput').addEventListener('change', e => { loadForDate(e.target.value) });
+      $('#nameInput').addEventListener('input', e => { state.name = e.target.value; storage.set('checklist.lastName', state.name) });
+      $('#notesInput').addEventListener('input', e => { state.notes = e.target.value });
+
+      $('#btnManager').addEventListener('click', promptManager);
+      $('#btnLogout').addEventListener('click', () => { MANAGER=false; toast('Beheer afgesloten'); updateManagerUI() });
+
+      $('#btnSaveConfig').addEventListener('click', saveConfig);
+      $('#btnResetConfig').addEventListener('click', () => { storage.set(K_ITEMS, DEFAULT_CHECKLIST); $('#configTextarea').value = JSON.stringify(DEFAULT_CHECKLIST, null, 2); renderChecklist(DEFAULT_CHECKLIST); toast('Standaardlijst hersteld', true) });
+
+      $('#btnSavePin').addEventListener('click', savePin);
+      $('#btnClearAll').addEventListener('click', clearAllData);
+      $('#btnExportCSV').addEventListener('click', exportCSV);
+
+      $('#btnApplySiteName').addEventListener('click', () => {
+        const name = $('#siteNameInput').value.trim(); storage.set(K_SITE, name); toast('Naam opgeslagen', true); location.search = name ? `?naam=${encodeURIComponent(name)}` : ''
+      });
+      $('#btnCopyUrl').addEventListener('click', async () => {
+        await navigator.clipboard.writeText(location.href); toast('Link gekopieerd', true)
+      });
+    }
+
+    function renderChecklist(cfg){
+      const holder = $('#checklist'); holder.innerHTML='';
+      state.items = []; // reset live state mapping to rendered nodes
+
+      cfg.forEach(group => {
+        const g = document.createElement('div'); g.className='group';
+        g.innerHTML = `<div class="ghead"><h3>${escapeHtml(group.groep)}</h3><div class="count" data-count>0/${group.items.length}</div></div>`;
+        const list = document.createElement('div'); list.className='items';
+
+        group.items.forEach((text, idx) => {
+          const id = `i_${slug(group.groep)}_${idx}`;
+          const row = document.createElement('label'); row.className='item'; row.setAttribute('for', id);
+          row.innerHTML = `
+            <input type="checkbox" id="${id}" />
+            <div class="box">✔</div>
+            <div class="label"><span>${escapeHtml(text)}</span><span class="badge">Nog niet</span></div>
+          `;
+          row.addEventListener('click', (ev) => {
+            // Toggle only on non-input click to keep label working
+            if(ev.target.tagName !== 'INPUT') {
+              const cb = row.querySelector('input'); cb.checked = !cb.checked; onToggle(row, cb.checked, group.groep, text); ev.preventDefault();
+            }
+          });
+          row.querySelector('input').addEventListener('change', (e) => onToggle(row, e.target.checked, group.groep, text));
+          list.appendChild(row);
+          state.items.push({ id, group: group.groep, text, done:false });
+        });
+        g.appendChild(list);
+        holder.appendChild(g);
+      });
+
+      updateProgress();
+    }
+
+    function onToggle(row, isChecked, group, text){
+      row.classList.toggle('done', !!isChecked);
+      row.querySelector('.badge').textContent = isChecked ? 'Gedaan' : 'Nog niet';
+      const id = row.querySelector('input').id;
+      const it = state.items.find(i => i.id === id);
+      if(it){ it.done = !!isChecked; it.group = group; it.text = text }
+      // Update group count
+      const groupEl = row.closest('.group');
+      const total = groupEl.querySelectorAll('.item').length;
+      const done = groupEl.querySelectorAll('.item.done').length;
+      groupEl.querySelector('[data-count]').textContent = `${done}/${total}`;
+      updateProgress();
+    }
+
+    function setAll(val){ $$('.item input').forEach(cb => { cb.checked = !!val; cb.dispatchEvent(new Event('change')) }); }
+
+    function updateProgress(){
+      const total = state.items.length || 1;
+      const done = state.items.filter(i => i.done).length;
+      const pct = Math.round((done/total)*100);
+      $('#progressBar').style.width = pct+'%';
+      $('#progressPct').textContent = pct+'%';
+    }
+
+    function loadForDate(dateStr){
+      state.date = dateStr;
+      // Clear UI
+      setAll(false);
+      $('#notesInput').value = '';
+      $('#lastSaved').textContent = '';
+
+      // Load lock
+      const locked = storage.get(K_LOCK, {});
+      lockUI(!!locked[dateStr]);
+
+      // Load latest record for the date (if any)
+      const logs = storage.get(K_LOGS, {});
+      const day = logs[dateStr] || [];
+      if(day.length){
+        const last = day[day.length-1];
+        // Map items by text to reapply state if list changed slightly
+        const map = new Map(last.items.map(it => [it.text, it.done]));
+        $$('.item').forEach(row => {
+          const label = row.querySelector('.label span').textContent;
+          const val = map.get(label) || false; const cb = row.querySelector('input'); cb.checked = val; row.classList.toggle('done', val); row.querySelector('.badge').textContent = val ? 'Gedaan' : 'Nog niet';
+        });
+        $('#notesInput').value = last.notes || '';
+        $('#lastSaved').textContent = `Laatst opgeslagen: ${fmtDateTime(last.timestamp)} door ${last.name || 'onbekend'}`;
+      }
+
+      // Update group counters
+      $$('.group').forEach(g => {
+        const total = g.querySelectorAll('.item').length;
+        const done = g.querySelectorAll('.item.done').length;
+        g.querySelector('[data-count]').textContent = `${done}/${total}`;
+      });
+
+      // Ensure progress correct and lock state applied
+      updateProgress();
+    }
+
+    function onSave(){
+      const name = $('#nameInput').value.trim();
+      if(!name){ toast('Vul je naam in a.u.b.'); $('#nameInput').focus(); return }
+      state.name = name;
+
+      const record = {
+        date: state.date,
+        name: state.name,
+        notes: $('#notesInput').value.trim(),
+        items: state.items.map(i => ({ group:i.group, text:i.text, done:i.done })),
+        percent: parseInt($('#progressPct').textContent) || 0,
+        timestamp: new Date().toISOString(),
+      };
+
+      const logs = storage.get(K_LOGS, {});
+      if(!logs[state.date]) logs[state.date] = [];
+      logs[state.date].push(record);
+      storage.set(K_LOGS, logs);
+
+      $('#lastSaved').textContent = `Opgeslagen: ${fmtDateTime(record.timestamp)} door ${record.name}`;
+      toast('Opgeslagen', true);
+      renderHistory();
+    }
+
+    function renderHistory(){
+      const container = $('#history');
+      const logs = storage.get(K_LOGS, {});
+      const dates = Object.keys(logs).sort().reverse();
+      if(!dates.length){ container.innerHTML = `<p class="muted">Nog geen opgeslagen dagen.</p>`; return }
+
+      let html = '<table><thead><tr><th>Datum</th><th>Laatste opsl.</th><th>Door</th><th>Gereed</th><th></th></tr></thead><tbody>';
+      for(const d of dates){
+        const day = logs[d]; const last = day[day.length-1];
+        html += `<tr>
+          <td>${fmtDate(d)}</td>
+          <td>${fmtDateTime(last.timestamp)}</td>
+          <td>${escapeHtml(last.name||'–')}</td>
+          <td>${last.percent}%</td>
+          <td><button class="ghost" data-view="${d}">Details</button> <button class="ghost" data-load="${d}">Laden</button></td>
+        </tr>`;
+      }
+      html += '</tbody></table>';
+      container.innerHTML = html;
+
+      container.querySelectorAll('button[data-load]').forEach(btn => btn.addEventListener('click', e => {
+        const d = e.currentTarget.getAttribute('data-load');
+        $('#dateInput').value = d; loadForDate(d); toast('Dag geladen', true);
+        window.scrollTo({ top:0, behavior:'smooth' });
+      }));
+
+      container.querySelectorAll('button[data-view]').forEach(btn => btn.addEventListener('click', e => {
+        const d = e.currentTarget.getAttribute('data-view');
+        viewDetails(d);
+      }));
+    }
+
+    function viewDetails(date){
+      const logs = storage.get(K_LOGS, {});
+      const day = logs[date] || [];
+      if(!day.length){ toast('Geen data voor deze dag'); return }
+      // Build a simple modal using window.open for single-file simplicity
+      const w = window.open('', '_blank');
+      const rows = day.map((r, idx) => `
+        <section style="padding:16px; border:1px solid #ddd; border-radius:12px; margin:12px 0; background:#fff">
+          <h3 style="margin:0 0 8px 0; font-family:system-ui">Opslag ${idx+1} – ${new Date(r.timestamp).toLocaleString('nl-NL')}</h3>
+          <p style="margin:0 0 8px 0">Door: <strong>${escapeHtml(r.name||'–')}</strong> · Gereed: <strong>${r.percent}%</strong></p>
+          <details open>
+            <summary style="cursor:pointer; font-weight:600">Items</summary>
+            <ul style="line-height:1.6">${r.items.map(it => `<li>${it.done?'✅':'⬜️'} ${escapeHtml(it.group)} – ${escapeHtml(it.text)}</li>`).join('')}</ul>
+          </details>
+          ${r.notes ? `<p><strong>Notities:</strong><br>${escapeHtml(r.notes).replace(/\n/g,'<br>')}</p>`:''}
+        </section>`).join('');
+
+      w.document.title = `Checklist ${date}`;
+      w.document.body.innerHTML = `
+        <div style="max-width:900px; margin:0 auto; padding:16px; font:16px/1.5 system-ui">
+          <h2 style="margin:6px 0 12px 0">Afsluit‑Checklist – ${new Date(date+'T12:00:00').toLocaleDateString('nl-NL',{dateStyle:'full'})}</h2>
+          <p style="color:#666">Totaal registraties: ${day.length}</p>
+          ${rows}
+          <hr/>
+          <button onclick="window.print()" style="padding:10px 14px; border-radius:10px; border:1px solid #ccc; background:#f6f6f6; cursor:pointer">Print/PDF</button>
+        </div>`;
+    }
+
+    function saveConfig(){
+      try{
+        const val = JSON.parse($('#configTextarea').value);
+        if(!Array.isArray(val)) throw new Error('Checklist moet een array zijn');
+        storage.set(K_ITEMS, val);
+        renderChecklist(val);
+        toast('Checklist opgeslagen', true);
+      }catch(err){ toast('Fout in JSON: ' + err.message) }
+    }
+
+    function savePin(){
+      const pin = $('#pinInput').value.trim();
+      if(!/^\d{4,8}$/.test(pin)) { toast('Pincode: 4–8 cijfers'); return }
+      storage.set(K_PIN, pin); $('#pinInput').value=''; toast('Pincode opgeslagen', true)
+    }
+
+    function promptManager(){
+      if(MANAGER){ MANAGER = false; toast('Beheer uit'); updateManagerUI(); return }
+      const pinStored = storage.get(K_PIN, '1234');
+      const pin = prompt('Voer beheerpincode in');
+      if(pin===null) return;
+      if(pin === pinStored){ MANAGER = true; toast('Beheer actief', true); updateManagerUI() }
+      else toast('Onjuiste pincode')
+    }
+
+    function updateManagerUI(){
+      document.body.classList.toggle('manager', MANAGER);
+      // Only in manager mode may you unlock days
+      $('#btnLock').style.display = MANAGER ? 'inline-flex' : 'none';
+    }
+
+    function toggleLock(requestLock){
+      const locks = storage.get(K_LOCK, {});
+      const isLocked = !!locks[state.date];
+      if(requestLock===true){
+        locks[state.date] = true; storage.set(K_LOCK, locks); lockUI(true); toast('Dag vergrendeld', true); return
+      }
+      if(!MANAGER){ toast('Ontgrendelen vereist Beheer'); return }
+      if(isLocked){ delete locks[state.date]; storage.set(K_LOCK, locks); lockUI(false); toast('Dag ontgrendeld', true) }
+    }
+
+    function lockUI(val){
+      $('#paneChecklist').classList.toggle('locked', !!val);
+      $('#btnLock').textContent = val ? 'Ontgrendel (beheer)' : 'Vergrendel';
+      if(val){ $('#btnLock').classList.remove('ghost'); $('#btnLock').classList.add('danger') }
+      else { $('#btnLock').classList.add('ghost'); $('#btnLock').classList.remove('danger') }
+    }
+
+    function clearAllData(){
+      if(!MANAGER){ toast('Alleen in Beheer'); return }
+      if(confirm('Weet je zeker dat je ALLE lokale data wilt verwijderen?')){
+        [K_LOGS,K_ITEMS,K_PIN,K_SITE,K_LOCK,'checklist.lastName'].forEach(k => storage.del(k));
+        location.reload();
+      }
+    }
+
+    function exportCSV(){
+      const logs = storage.get(K_LOGS, {});
+      const rows = [['datum','timestamp','naam','gereed_pct','groep','item','gedaan','notities']];
+      for(const [date, list] of Object.entries(logs)){
+        for(const rec of list){
+          for(const it of rec.items){
+            rows.push([date, rec.timestamp, rec.name||'', rec.percent, it.group, it.text, it.done?'ja':'nee', (rec.notes||'').replace(/\n/g,' ') ]);
+          }
+        }
+      }
+      const csv = rows.map(r => r.map(escapeCsv).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'checklist_export.csv'; a.click();
+    }
+
+    // Helpers
+    const slug = s => s.toLowerCase().normalize('NFD').replace(/[^\p{Letter}\p{Number}]+/gu,'-').replace(/(^-|-$)/g,'');
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+    const escapeCsv = s => /[",\n]/.test(s) ? '"'+String(s).replace(/"/g,'""')+'"' : String(s);
+
+    // Boot
+    init();
+  })();
+  </script>
+</body>
+</html>
